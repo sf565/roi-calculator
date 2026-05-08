@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>理财收益率计算器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 480px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 24px;
+            margin-bottom: 24px;
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            color: #555;
+            font-size: 14px;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn:active {
+            transform: scale(0.98);
+        }
+        .result {
+            margin-top: 24px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 12px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result-label {
+            color: #666;
+            font-size: 14px;
+        }
+        .result-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 8px;
+        }
+        .result-value.positive {
+            color: #10b981;
+        }
+        .result-value.negative {
+            color: #ef4444;
+        }
+        .tips {
+            margin-top: 20px;
+            padding: 16px;
+            background: #fff3cd;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 理财收益率计算器</h1>
+        
+        <div class="input-group">
+            <label>投入金额（元）</label>
+            <input type="number" id="principal" placeholder="例如：10000">
+        </div>
+        
+        <div class="input-group">
+            <label>当前价值（元）</label>
+            <input type="number" id="current" placeholder="例如：11500">
+        </div>
+        
+        <div class="input-group">
+            <label>持有天数</label>
+            <input type="number" id="days" placeholder="例如：90">
+        </div>
+        
+        <button class="btn" onclick="calculate()">计算收益率</button>
+        
+        <div class="result" id="result">
+            <div class="result-label">年化收益率</div>
+            <div class="result-value" id="annualReturn">0%</div>
+            <div style="margin-top: 16px;">
+                <div class="result-label">实际收益</div>
+                <div class="result-value" id="actualReturn" style="font-size: 20px;">0元</div>
+            </div>
+        </div>
+        
+        <div class="tips">
+            💡 小贴士：年化收益率是将任意期限的收益率换算成一年期的收益率，方便不同产品之间的比较。
+        </div>
+    </div>
+    
+    <script>
+        function calculate() {
+            const principal = parseFloat(document.getElementById('principal').value);
+            const current = parseFloat(document.getElementById('current').value);
+            const days = parseFloat(document.getElementById('days').value);
+            
+            if (!principal || !current || !days) {
+                alert('请填写完整信息');
+                return;
+            }
+            
+            // 计算实际收益
+            const profit = current - principal;
+            const returnRate = (profit / principal) * 100;
+            
+            // 计算年化收益率
+            // 年化 = (1 + 日收益率) ^ 365 - 1
+            const dailyRate = returnRate / days;
+            const annualReturn = (Math.pow(1 + dailyRate/100, 365) - 1) * 100;
+            
+            // 显示结果
+            const resultDiv = document.getElementById('result');
+            const annualReturnEl = document.getElementById('annualReturn');
+            const actualReturnEl = document.getElementById('actualReturn');
+            
+            resultDiv.classList.add('show');
+            
+            // 年化收益率
+            annualReturnEl.textContent = (annualReturn >= 0 ? '+' : '') + annualReturn.toFixed(2) + '%';
+            annualReturnEl.className = 'result-value ' + (annualReturn >= 0 ? 'positive' : 'negative');
+            
+            // 实际收益
+            actualReturnEl.textContent = (profit >= 0 ? '+' : '') + profit.toFixed(2) + '元';
+            actualReturnEl.className = 'result-value ' + (profit >= 0 ? 'positive' : 'negative');
+            
+            // 保存到历史记录
+            saveHistory(principal, current, days, annualReturn, profit);
+        }
+        
+        function saveHistory(principal, current, days, annual, profit) {
+            const history = JSON.parse(localStorage.getItem('roi_history') || '[]');
+            history.unshift({
+                date: new Date().toISOString(),
+                principal,
+                current,
+                days,
+                annual: annual.toFixed(2),
+                profit: profit.toFixed(2)
+            });
+            // 只保留最近10条
+            localStorage.setItem('roi_history', JSON.stringify(history.slice(0, 10)));
+        }
+    </script>
+</body>
+</html>
